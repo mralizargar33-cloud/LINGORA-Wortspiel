@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINGORA Wortspiel A1</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#eef2f8;color:#14213d;font-family:Tahoma,Arial,sans-serif}
+.app{max-width:520px;margin:30px auto;background:white;padding:24px;border-radius:20px;box-shadow:0 5px 25px #0001}
+header{text-align:center}
+.logo{font-size:32px;font-weight:bold;color:#e5a900}
+h1{font-size:21px}
+.sub{color:#777;font-size:13px}
+.status{display:flex;justify-content:space-between;margin:22px 0 10px;font-weight:bold;font-size:14px}
+.progress{height:9px;background:#e6eaf0;border-radius:20px;overflow:hidden}
+.bar{height:100%;width:0;background:#f4b400;transition:width .3s}
+.question{margin:22px 0;padding:25px;background:#14213d;color:white;text-align:center;border-radius:15px}
+.question p{font-size:14px}
+#word{font-size:32px;font-weight:bold;direction:ltr}
+.options{display:grid;gap:10px}
+.option{padding:15px;background:white;border:2px solid #dfe5ee;border-radius:12px;font-size:16px;cursor:pointer}
+.option:disabled{opacity:1}
+.correct{background:#dff5e5!important;border-color:#259b52!important}
+.wrong{background:#ffe3e3!important;border-color:#d33!important}
+#feedback{text-align:center;min-height:28px;margin:16px 0;font-weight:bold}
+.mainbtn{width:100%;padding:15px;border:0;border-radius:12px;background:#f4b400;color:#14213d;font-size:16px;font-weight:bold;cursor:pointer}
+.hidden{display:none}
+#result{text-align:center}
+#final{font-size:40px;font-weight:bold;margin:20px}
+footer{text-align:center;color:#888;font-size:12px;margin-top:22px}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+<div class="logo">LINGORA</div>
+<h1>بازی واژگان آلمانی A1</h1>
+<div class="sub">Learning Without Borders</div>
+</header>
+
+<section id="game">
+<div class="status">
+<span id="number">سؤال ۱ از ۲۰</span>
+<span id="score">امتیاز: ۰</span>
+</div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+
+<div class="question">
+<p>معنی فارسی این واژه چیست؟</p>
+<div id="word">der Apfel</div>
+</div>
+
+<div class="options" id="options"></div>
+<div id="feedback"></div>
+<button id="next" class="mainbtn hidden">سؤال بعدی</button>
+</section>
+
+<section id="result" class="hidden">
+<h2>آفرین! بازی تمام شد 🎉</h2>
+<p>امتیاز نهایی شما:</p>
+<div id="final"></div>
+<p id="message"></p>
+<button id="restart" class="mainbtn">شروع دوباره</button>
+</section>
+
+<footer>© 2026 LINGORA Education</footer>
+</main>
+
+<script>
+"use strict";
+
+const words=[
+{de:"der Apfel",fa:"سیب"},
+{de:"das Brot",fa:"نان"},
+{de:"die Milch",fa:"شیر"},
+{de:"das Wasser",fa:"آب"},
+{de:"der Tisch",fa:"میز"},
+{de:"der Stuhl",fa:"صندلی"},
+{de:"das Haus",fa:"خانه"},
+{de:"die Schule",fa:"مدرسه"},
+{de:"das Buch",fa:"کتاب"},
+{de:"der Hund",fa:"سگ"},
+{de:"die Katze",fa:"گربه"},
+{de:"die Sonne",fa:"خورشید"},
+{de:"der Mond",fa:"ماه"},
+{de:"die Familie",fa:"خانواده"},
+{de:"das Auto",fa:"ماشین"},
+{de:"der Zug",fa:"قطار"},
+{de:"die Tür",fa:"در"},
+{de:"das Fenster",fa:"پنجره"},
+{de:"die Blume",fa:"گل"},
+{de:"der Freund",fa:"دوست"}
+];
+
+let current=0;
+let score=0;
+let answered=false;
+
+const $=id=>document.getElementById(id);
+
+function shuffle(array){
+const a=[...array];
+for(let i=a.length-1;i>0;i--){
+const j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+
+function showQuestion(){
+answered=false;
+const item=words[current];
+
+$("number").textContent=`سؤال ${current+1} از ${words.length}`;
+$("score").textContent=`امتیاز: ${score}`;
+$("bar").style.width=`${current/words.length*100}%`;
+$("word").textContent=item.de;
+$("options").innerHTML="";
+$("feedback").textContent="";
+$("next").classList.add("hidden");
+
+const wrong=shuffle(words.filter(w=>w.fa!==item.fa)).slice(0,3);
+const choices=shuffle([item,...wrong]);
+
+choices.forEach(choice=>{
+const button=document.createElement("button");
+button.className="option";
+button.type="button";
+button.textContent=choice.fa;
+button.addEventListener("click",()=>checkAnswer(button,choice.fa,item.fa));
+$("options").appendChild(button);
+});
+}
+
+function checkAnswer(button,selected,correct){
+if(answered)return;
+answered=true;
+
+const buttons=$("options").querySelectorAll("button");
+buttons.forEach(b=>{
+b.disabled=true;
+if(b.textContent===correct)b.classList.add("correct");
+});
+
+if(selected===correct){
+score++;
+$("feedback").textContent="آفرین! پاسخ درست است ✓";
+$("feedback").style.color="#259b52";
+}else{
+button.classList.add("wrong");
+$("feedback").textContent="پاسخ درست: "+correct;
+$("feedback").style.color="#d33";
+}
+
+$("score").textContent=`امتیاز: ${score}`;
+$("next").textContent=current===words.length-1?"دیدن نتیجه":"سؤال بعدی";
+$("next").classList.remove("hidden");
+}
+
+function nextQuestion(){
+if(!answered)return;
+current++;
+if(current<words.length)showQuestion();
+else showResult();
+}
+
+function showResult(){
+$("game").classList.add("hidden");
+$("result").classList.remove("hidden");
+$("bar").style.width="100%";
+$("final").textContent=`${score} از ${words.length}`;
+
+if(score>=18)$("message").textContent="عالی بود! تسلط خیلی خوبی داری.";
+else if(score>=14)$("message").textContent="خیلی خوب بود! ادامه بده.";
+else if(score>=10)$("message").textContent="خوب شروع کردی! بیشتر تمرین کن.";
+else $("message").textContent="برای پیشرفت، دوباره تمرین کن.";
+}
+
+function restart(){
+current=0;
+score=0;
+$("result").classList.add("hidden");
+$("game").classList.remove("hidden");
+showQuestion();
+}
+
+$("next").addEventListener("click",nextQuestion);
+$("restart").addEventListener("click",restart);
+
+showQuestion();
+</script>
+</body>
+</html>
